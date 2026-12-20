@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://endeared-railroad-scored.ngrok-free.dev wss://endeared-railroad-scored.ngrok-free.dev; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <link rel="icon" href="/assets/mark.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f7f7f6" />
+  <title>Abu Board</title>
+  <link rel="stylesheet" href="/assets/css/app.css?refine=2" />
+  <link rel="stylesheet" href="/assets/css/profile-dialog.css" />
+</head>
+<body>
+  <div id="app">
+    <main id="stage">
+      <canvas id="board" aria-label="Совместная доска"></canvas>
+
+      <header class="topbar" aria-label="Панель комнаты">
+        <a class="topbar-card brand" href="/" aria-label="К списку досок">
+          <span class="brand-mark"></span>
+          <div><strong>Abu Board</strong><span id="boardName" class="board-name">room</span></div>
+        </a>
+        <div class="topbar-card topbar-actions">
+          <button id="profileButton" class="participant-self" type="button" title="Изменить имя или роль">
+            <span id="selfRole" class="role-badge student">Ученик</span>
+            <span id="selfName" class="self-name">Участник</span>
+          </button>
+          <button id="presenceTrigger" class="presence presence-button" type="button" aria-expanded="false" title="Кто сейчас в комнате">
+            <span id="connectionDot" class="presence-dot offline"></span>
+            <span id="connectionText">Подключение…</span>
+            <span class="separator">•</span>
+            <span id="participants">0 участников</span>
+          </button>
+          <button id="shareRoom" class="share-room" type="button" title="Пригласить в комнату" aria-expanded="false">Поделиться</button>
+        </div>
+      </header>
+
+      <div class="toolbar" role="toolbar" aria-label="Инструменты доски">
+        <div class="tool-section primary-tools">
+          <button class="tool icon-button" data-tool="select" title="Выделение (V). Ctrl/Cmd + drag работает из любого режима" aria-label="Выделение">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 13 9-6 1.5L9 20 5 3Z"/></svg>
+          </button>
+          <button class="tool icon-button" data-tool="pen" title="Ручка" aria-label="Ручка">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.3-1 10.8-10.8a2.15 2.15 0 0 0 0-3L18.8 4.9a2.15 2.15 0 0 0-3 0L5 15.7 4 20Z"/><path d="m14.8 5.9 3.3 3.3"/></svg>
+          </button>
+          <button class="tool icon-button" data-tool="highlighter" title="Прозрачный маркер (M)" aria-label="Прозрачный маркер">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 9-11 7 6-9 11H4v-6Z"/><path d="m8 19 8-10M3 22h18"/></svg>
+          </button>
+          <button id="handwriting" type="button" class="toggle-button handwriting" aria-pressed="false" aria-label="Нейросетевая обработка почерка" title="AI-почерк · Пропись">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17c5-1 12-15 7-14-4 1-7 19 0 14l5-6c2-1-2 7 1 6l4-3 3 1M16 5h5m-2.5-2.5v5"/></svg>
+            AI-почерк
+          </button>
+          <select hidden id="handwritingStrength" aria-label="Сила обработки почерка" title="Сила обработки новых штрихов">
+            <option value="0.4">Мягко</option>
+            <option value="0.72">Средне</option>
+            <option value="1" selected>Пропись</option>
+          </select>
+          <button id="directInk" class="icon-button toggle-button" title="Разрешить рисование мышью и пальцем" aria-label="Рисование мышью и пальцем" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5V8.2a1.45 1.45 0 0 1 2.9 0v3.2"/><path d="M10.9 11.4V6.6a1.45 1.45 0 0 1 2.9 0v4.8"/><path d="M13.8 11.4V7.7a1.45 1.45 0 0 1 2.9 0v4.1"/><path d="M16.7 11.8v-2a1.45 1.45 0 0 1 2.9 0v4.1c0 4.4-2.7 7.1-6.5 7.1h-1c-2 0-3.5-.8-4.6-2.3l-2.6-3.5a1.5 1.5 0 0 1 2.3-1.9l1.6 1.5"/><path d="M4 5.5h3M5.5 4v3"/></svg>
+          </button>
+          <button class="tool icon-button" data-tool="eraser" title="Ластик — Pencil, мышь; палец в режиме рисования мышью/пальцем" aria-label="Ластик">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7.2 18.5-3.1-3.1a2 2 0 0 1 0-2.8l7.7-7.7a2 2 0 0 1 2.8 0l5.3 5.3a2 2 0 0 1 0 2.8l-5.5 5.5H7.2Z"/><path d="m9.2 7.5 7.3 7.3"/><path d="M7.2 18.5H20"/></svg>
+          </button>
+          <button class="tool icon-button" data-tool="pan" title="Перемещение" aria-label="Перемещение">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V7.7a1.5 1.5 0 0 1 3 0V10"/><path d="M10.5 10V5.8a1.5 1.5 0 0 1 3 0V10"/><path d="M13.5 10V6.8a1.5 1.5 0 0 1 3 0v4.1"/><path d="M16.5 10.9V9.2a1.5 1.5 0 0 1 3 0v4.2c0 4.2-2.5 7.1-6.6 7.1h-1.1c-2.1 0-3.6-.8-4.8-2.4L4.4 14.6a1.6 1.6 0 0 1 2.4-2.1l1.4 1.3"/></svg>
+          </button>
+          <button id="imageInsert" class="icon-button" title="Добавить изображение (можно также вставить или перетащить)" aria-label="Добавить изображение">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 4.5-4.5 3.5 3 2.5-2.5 5.5 5"/></svg>
+          </button>
+          <button id="calculatorTrigger" class="icon-button" type="button" title="Инженерный калькулятор" aria-label="Инженерный калькулятор" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8v4H8zM8 14h1M12 14h1M16 14h1M8 18h1M12 18h1M16 18h1"/></svg>
+          </button>
+          <button id="backgroundTrigger" class="icon-button" type="button" title="Фон и разлиновка" aria-label="Фон и разлиновка" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h10"/></svg>
+          </button>
+          <input id="imageInput" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="tool-section drawing-controls">
+          <button id="colorTrigger" class="color-trigger" type="button" title="Выбрать цвет" aria-label="Цвет линии: чёрный" aria-expanded="false">
+            <span id="currentColorSwatch" class="current-color-swatch" style="--c:#111111"></span>
+            <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+          </button>
+          <label class="width-control" title="Толщина линии">
+            <span class="width-preview" aria-hidden="true"></span>
+            <input id="width" type="range" min="1" max="18" step="1" value="4" aria-label="Толщина линии" />
+            <span id="widthLabel">4</span>
+          </label>
+          <label id="opacityControl" class="width-control hidden" title="Прозрачность маркера">
+            <span aria-hidden="true">◐</span>
+            <input id="opacity" type="range" min="10" max="90" step="5" value="35" aria-label="Непрозрачность маркера, процентов" />
+            <span id="opacityLabel">35%</span>
+          </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="tool-section history-tools">
+          <button id="undo" class="icon-button" title="Отменить" aria-label="Отменить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 8-4 4 4 4"/><path d="M5 12h7.5a5.5 5.5 0 0 1 5.5 5.5"/></svg></button>
+          <button id="redo" class="icon-button" title="Вернуть" aria-label="Вернуть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 8 4 4-4 4"/><path d="M19 12h-7.5A5.5 5.5 0 0 0 6 17.5"/></svg></button>
+          <button id="goToLast" class="icon-button" title="К последнему месту письма" aria-label="К последнему месту письма" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+          <button id="zoomReset" class="zoom-reset" title="Текущий масштаб. Нажми, чтобы вернуть 100%">100%</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="tool-section camera-tools" aria-label="Автоматическая камера">
+          <button id="autoFollow" class="icon-button toggle-button" title="Автоследование за местом письма" aria-label="Автоследование"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+          <button id="autoScale" class="icon-button toggle-button" title="Автомасштаб под пишущее устройство" aria-label="Автомасштаб"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5M8 10.5h5M10.5 8v5"/></svg></button>
+        </div>
+
+        <div class="divider"></div>
+        <button id="moreTrigger" class="icon-button" title="Ещё" aria-label="Дополнительные действия" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+      </div>
+
+      <div id="colorPopover" class="board-popover color-popover hidden" role="dialog" aria-label="Выбор цвета">
+        <div class="popover-title">Цвет линии</div>
+        <div class="color-grid" role="group" aria-label="Готовые цвета">
+          <button class="color-option active" data-color="#111111" style="--c:#111111" aria-label="Чёрный"></button>
+          <button class="color-option" data-color="#2563eb" style="--c:#2563eb" aria-label="Синий"></button>
+          <button class="color-option" data-color="#dc2626" style="--c:#dc2626" aria-label="Красный"></button>
+          <button class="color-option" data-color="#16a34a" style="--c:#16a34a" aria-label="Зелёный"></button>
+          <button class="color-option" data-color="#9333ea" style="--c:#9333ea" aria-label="Фиолетовый"></button>
+          <button class="color-option" data-color="#ea580c" style="--c:#ea580c" aria-label="Оранжевый"></button>
+          <button class="color-option" data-color="#0891b2" style="--c:#0891b2" aria-label="Бирюзовый"></button>
+          <button class="color-option" data-color="#57534e" style="--c:#57534e" aria-label="Серый"></button>
+        </div>
+        <label class="custom-color-row"><span>Свой цвет</span><input id="customColor" type="color" value="#111111" aria-label="Выбрать произвольный цвет" /></label>
+      </div>
+
+      <div id="markerPopover" class="board-popover marker-popover hidden" role="dialog" aria-label="Настройки прозрачного маркера">
+        <div class="popover-title">Прозрачный маркер</div>
+        <label class="marker-setting">Цвет <input id="markerColor" type="color" value="#facc15" aria-label="Цвет маркера" /></label>
+        <label class="marker-setting">Толщина <input id="markerWidth" type="range" min="1" max="60" value="24" aria-label="Толщина маркера" /><span id="markerWidthLabel">24</span></label>
+        <label class="marker-setting">Непрозрачность <input id="markerOpacity" type="range" min="10" max="90" step="5" value="35" aria-label="Непрозрачность маркера" /><span id="markerOpacityLabel">35%</span></label>
+      </div>
+
+      <div id="backgroundPopover" class="board-popover background-popover hidden" role="dialog" aria-label="Фон и разлиновка">
+        <div class="popover-title">Разлиновка</div>
+        <div class="background-pattern-grid">
+          <button data-background-pattern="plain"><span class="paper-preview preview-plain"></span><span>Чистый</span></button>
+          <button data-background-pattern="dots"><span class="paper-preview preview-dots"></span><span>Точки</span></button>
+          <button data-background-pattern="grid"><span class="paper-preview preview-grid"></span><span>Клетка</span></button>
+          <button data-background-pattern="fine-grid"><span class="paper-preview preview-fine-grid"></span><span>Мелкая</span></button>
+          <button data-background-pattern="ruled"><span class="paper-preview preview-ruled"></span><span>Линейка</span></button>
+          <button data-background-pattern="cornell"><span class="paper-preview preview-cornell"></span><span>Cornell</span></button>
+          <button data-background-pattern="isometric"><span class="paper-preview preview-isometric"></span><span>Изометрия</span></button>
+        </div>
+        <div class="popover-title background-tone-title">Бумага</div>
+        <div class="background-tone-row" role="group" aria-label="Цвет бумаги">
+          <button data-background-tone="white" style="--paper:#fff" title="Белый"></button>
+          <button data-background-tone="warm" style="--paper:#fffaf0" title="Тёплый"></button>
+          <button data-background-tone="gray" style="--paper:#f4f4f5" title="Серый"></button>
+          <button data-background-tone="blue" style="--paper:#f5f9ff" title="Голубой"></button>
+          <button data-background-tone="green" style="--paper:#f5fbf7" title="Мятный"></button>
+        </div>
+      </div>
+
+      <div id="morePopover" class="board-popover action-popover hidden" role="menu" aria-label="Дополнительные действия">
+        <button id="exportPng" class="popover-action" role="menuitem">Сохранить текущий вид как PNG</button>
+        <button id="exportPdf" class="popover-action" type="button" role="menuitem">Скачать всю доску как PDF</button>
+        <button id="clearBoard" class="popover-action danger" role="menuitem">Очистить всю доску</button>
+      </div>
+
+      <div id="presencePopover" class="top-popover presence-popover hidden" role="dialog" aria-label="Участники комнаты"></div>
+      <div id="sharePopover" class="top-popover share-popover hidden" role="dialog" aria-label="Пригласить в комнату">
+        <div class="popover-title">Пригласить</div>
+        <button id="copyStudentLink" class="share-link-option" type="button"><strong>Ссылка ученику</strong><span>Вход без регистрации · 24 часа</span></button>
+        <button id="copyTeacherLink" class="share-link-option" type="button"><strong>Ссылка преподавателя</strong><span>Для второго устройства · 24 часа</span></button>
+        <button id="resetLinks" class="share-link-option" type="button"><strong>Закрыть доступ</strong><span>Отключить гостей и сменить ссылки</span></button>
+      </div>
+
+      <div id="boardToast" class="board-toast hidden" role="status" aria-live="polite"></div>
+      <section id="calculatorPanel" class="calculator-panel hidden" role="dialog" aria-label="Инженерный калькулятор">
+        <div class="calculator-header"><strong>Калькулятор</strong><button id="calculatorClose" type="button" aria-label="Закрыть калькулятор">×</button></div>
+        <div class="calculator-display">
+          <div class="calculator-modes"><button id="calculatorAngle" type="button" title="Градусы или радианы">DEG</button><button id="calculatorEngineering" type="button" aria-pressed="false" title="Инженерная запись с показателем, кратным трём">ENG</button><span id="calculatorMemoryState"></span><button id="calculatorCopy" type="button" title="Копировать результат">Копировать</button></div>
+          <input id="calculatorExpression" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Выражение" placeholder="Введите выражение" />
+          <output id="calculatorResult" aria-live="polite">0</output>
+        </div>
+        <div class="calculator-memory"><button type="button" data-calc-memory="MC">MC</button><button type="button" data-calc-memory="MR">MR</button><button type="button" data-calc-memory="M+">M+</button><button type="button" data-calc-memory="M-">M−</button></div>
+        <div id="calculatorKeys" class="calculator-keys"></div>
+        <div id="calculatorHistory" class="calculator-history" aria-label="Последние вычисления"></div>
+      </section>
+      <div id="offlineBanner" class="offline-banner hidden">Соединение потеряно. Изменения будут отправлены после переподключения.</div>
+    </main>
+  </div>
+
+  <dialog id="unavailable"><h2>Abu Board</h2><p></p><a href="/">На главную</a></dialog>
+  <script type="module" src="/assets/js/app.js?refine=4"></script>
+  <script type="module" src="/assets/js/pdf-export.js"></script>
+</body>
+</html>
