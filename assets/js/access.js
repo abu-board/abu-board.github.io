@@ -36,8 +36,9 @@ export async function resetLinks() {
 
 export function closed(message) {
   const panel = document.getElementById("unavailable");
+  panel.oncancel = event => event.preventDefault();
   panel.querySelector("p").textContent = message;
-  panel.showModal();
+  if (!panel.open) panel.showModal();
 }
 
 export async function enter() {

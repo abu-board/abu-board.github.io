@@ -24,6 +24,10 @@ login.onsubmit = (event) => {
   loadRooms(document.getElementById("key").value.trim());
 };
 if (owner) loadRooms(owner);
+// Returning from a newly created board must refresh the list and creation buttons.
+window.addEventListener("pageshow", event => {
+  if (event.persisted) location.reload();
+});
 
 async function loadRooms(key) {
   const button = login.querySelector("button");

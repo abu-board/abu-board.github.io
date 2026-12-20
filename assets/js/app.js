@@ -18,7 +18,9 @@ import { createId } from "./id.js";
 import { enter, room as boardId, resetLinks, shareUrlForRole, ownerKeyName } from "./access.js";
 
 const role = await enter();
-document.querySelector("#unavailable").oncancel = event => event.preventDefault();
+window.addEventListener("pageshow", event => {
+  if (event.persisted) location.reload();
+});
 window.addEventListener("storage", (e) => {
   if (e.key === ownerKeyName && !e.newValue && role === "teacher") location.reload();
 });
