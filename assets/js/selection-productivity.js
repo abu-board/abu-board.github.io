@@ -4,8 +4,8 @@ import {
   objectKey,
   parseItemKey,
   strokeKey,
-} from "./board-geometry.js";
-import { cloneBoardObject, cloneStroke } from "./board-state.js";
+} from "./board-geometry.js?classroom=5";
+import { cloneBoardObject, cloneStroke } from "./board-state.js?classroom=5";
 import { createId } from "./id.js";
 
 const SELECTION_CLIPBOARD_MARKER = "local-board:selection-v1";

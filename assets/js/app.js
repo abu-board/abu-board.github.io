@@ -1,20 +1,20 @@
-import { AssetController } from "./asset-controller.js";
+import { AssetController } from "./asset-controller.js?classroom=5";
 import { installBoardBackground } from "./board-background.js?classroom=4";
 import { BACKGROUND_PATTERNS, BACKGROUND_TONES, normalizeBackground } from "./background-presets.js";
-import { BoardState } from "./board-state.js";
-import { CanvasRenderer } from "./canvas-renderer.js?classroom=4";
+import { BoardState } from "./board-state.js?classroom=5";
+import { CanvasRenderer } from "./canvas-renderer.js?classroom=5";
 import { installCalculator } from "./calculator.js";
-import { LocalHistoryController } from "./history-controller.js";
-import { InputController } from "./input-controller.js?classroom=3";
+import { LocalHistoryController } from "./history-controller.js?classroom=5";
+import { InputController } from "./input-controller.js?classroom=5";
 import { createInputDiagnostics } from "./input-diagnostics.js";
-import { bindPenUiControls } from "./pen-ui-controls.js?classroom=3";
-import { editParticipantProfile, resolveParticipantProfile, roleLabel } from "./participant-profile.js?classroom=3";
-import { RealtimeClient } from "./realtime-client.js";
+import { bindPenUiControls } from "./pen-ui-controls.js?classroom=5";
+import { editParticipantProfile, resolveParticipantProfile, roleLabel } from "./participant-profile.js?classroom=5";
+import { RealtimeClient } from "./realtime-client.js?classroom=5";
 import { RemoteFollowController } from "./remote-follow.js?classroom=4";
-import { SelectionController } from "./selection-controller.js";
+import { SelectionController } from "./selection-controller.js?classroom=5";
 import { createId } from "./id.js";
 
-import { enter, room as boardId, resetLinks, shareUrlForRole, ownerKeyName } from "./access.js";
+import { enter, room as boardId, resetLinks, shareUrlForRole, ownerKeyName } from "./access.js?classroom=5";
 
 const role = await enter();
 window.addEventListener("pageshow", event => {

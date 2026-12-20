@@ -1,7 +1,7 @@
-import { InputController } from "./input-controller.js?classroom=3";
-import { installSelectionImageInteractions } from "./selection-image-interactions.js";
+import { InputController } from "./input-controller.js?classroom=5";
+import { installSelectionImageInteractions } from "./selection-image-interactions.js?classroom=5";
 import { installSelectionInteractionV2 } from "./selection-interaction-v2.js";
-import { installSelectionProductivity } from "./selection-productivity.js";
+import { installSelectionProductivity } from "./selection-productivity.js?classroom=5";
 import { installTouchNavigation } from "./touch-navigation.js";
 import { installSelectionEdgePan } from "./selection-edge-pan.js";
 

@@ -1,4 +1,4 @@
-import { socketBase, hello, closed } from "./access.js";
+import { socketBase, hello, closed } from "./access.js?classroom=5";
 export class RealtimeClient {
   constructor({ boardId, clientId, profile, onSnapshot, onEvent, onPresence, onStatus, onError }) {
     this.boardId = boardId;
@@ -22,12 +22,20 @@ export class RealtimeClient {
     const url = socketBase + "/ws/" + this.boardId;
     const socket = new WebSocket(url);
     this.socket = socket;
+    this.ready = false;
+    socket.binaryType = "arraybuffer";
+    const chunks = [];
 
     socket.addEventListener("open", () => {
       socket.send(hello(this.clientId, this.profile));
     });
 
     socket.addEventListener("message", (message) => {
+      if (socket !== this.socket) return;
+      if (message.data instanceof ArrayBuffer) {
+        chunks.push(new DataView(message.data));
+        return;
+      }
       let payload;
       try {
         payload = JSON.parse(message.data);
@@ -36,6 +44,11 @@ export class RealtimeClient {
       }
 
       if (payload.type === "snapshot") {
+        if (payload.format === "xyz64") {
+          restoreInk(payload.board.strokes, chunks);
+          chunks.length = 0;
+        }
+        this.ready = true;
         this.retryAttempt = 0;
         this.onStatus("online");
         this.onSnapshot(payload.board, this.pendingEvents());
@@ -68,7 +81,7 @@ export class RealtimeClient {
 
   send(event) {
     if (event.type !== "ping") this.pending.set(event.op_id, event);
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(event));
+    if (this.ready && this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(event));
   }
 
   pendingEvents() {
@@ -96,4 +109,24 @@ export class RealtimeClient {
 
 function cloneJson(value) {
   return JSON.parse(JSON.stringify(value));
+}
+
+
+// Each binary frame contains whole little-endian triples of x, y and pressure.
+function restoreInk(strokes, chunks) {
+  let index = 0, offset = 0;
+  for (const stroke of strokes) {
+    stroke.points = new Array(stroke.count);
+    for (let i = 0; i < stroke.count; i++) {
+      const data = chunks[index];
+      stroke.points[i] = {
+        x: data.getFloat64(offset, true),
+        y: data.getFloat64(offset + 8, true),
+        pressure: data.getFloat64(offset + 16, true),
+      };
+      offset += 24;
+      if (offset === data.byteLength) { index++; offset = 0; }
+    }
+    delete stroke.count;
+  }
 }

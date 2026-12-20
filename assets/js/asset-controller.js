@@ -1,6 +1,6 @@
-import { api } from "./access.js";
+import { api } from "./access.js?classroom=5";
 import { createId } from "./id.js";
-import { objectKey } from "./selection-controller.js";
+import { objectKey } from "./selection-controller.js?classroom=5";
 
 const SUPPORTED_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
 

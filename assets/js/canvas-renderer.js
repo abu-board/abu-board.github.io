@@ -1,5 +1,5 @@
-import { combinedBounds, normalizeRect, parseItemKey } from "./board-geometry.js";
-import { ImageCache } from "./image-cache.js";
+import { combinedBounds, normalizeRect, parseItemKey, rectsIntersect, strokeBounds } from "./board-geometry.js?classroom=5";
+import { ImageCache } from "./image-cache.js?classroom=5";
 
 export class CanvasRenderer {
   constructor(canvas, state, boardId) {
@@ -108,6 +108,12 @@ export class CanvasRenderer {
 
   render({ showSelection = true } = {}) {
     let transform = this.baseTransform();
+    const ink = this.state.lastInk;
+    if (!this.baseDirty && transform && ink?.generation === this.cachedBaseGeneration + 1 &&
+        ink.generation === this.state.baseGeneration) {
+      this.drawStrokeTo(this.baseCtx, ink.stroke, this.cachedBaseView);
+      this.cachedBaseGeneration = ink.generation;
+    }
     if (this.baseDirty || this.cachedBaseGeneration !== this.state.baseGeneration || !transform) {
       this.rebuildBase();
       transform = { scale: 1, x: -this.padX, y: -this.padY };
@@ -116,7 +122,7 @@ export class CanvasRenderer {
     ctx.setTransform(transform.scale, 0, 0, transform.scale, transform.x, transform.y);
     ctx.drawImage(this.baseCanvas, 0, 0);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    for (const stroke of this.state.listStrokes()) {
+    for (const stroke of this.state.strokes.values()) {
       if (!stroke.complete) this.drawStrokeTo(ctx, stroke);
     }
     if (showSelection) this.drawSelectionOverlay(ctx);
@@ -147,9 +153,19 @@ export class CanvasRenderer {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.drawGridTo(ctx, width, height, paddedView);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, this.padX, this.padY);
-    for (const object of this.state.listObjects()) this.drawObjectTo(ctx, object);
+    const visible = {
+      x: (-paddedView.x - 2) / paddedView.zoom,
+      y: (-paddedView.y - 2) / paddedView.zoom,
+      width: (width + 4) / paddedView.zoom,
+      height: (height + 4) / paddedView.zoom,
+    };
+    for (const object of this.state.listObjects()) {
+      if (rectsIntersect(visible, object)) this.drawObjectTo(ctx, object);
+    }
     for (const stroke of this.state.listStrokes()) {
-      if (stroke.complete) this.drawStrokeTo(ctx, stroke);
+      if (!stroke.complete) continue;
+      const bounds = strokeBounds(stroke);
+      if (bounds && rectsIntersect(visible, bounds)) this.drawStrokeTo(ctx, stroke);
     }
     this.baseDirty = false;
     this.cachedBaseGeneration = this.state.baseGeneration;
@@ -212,7 +228,8 @@ export class CanvasRenderer {
     ctx.restore();
   }
 
-  drawStrokeTo(ctx, stroke) {
+  drawStrokeTo(ctx, stroke, view = this.view) {
+    const screen = p => ({ x: p.x * view.zoom + view.x, y: p.y * view.zoom + view.y });
     const points = stroke.points || [];
     if (!points.length) return;
     ctx.save();
@@ -223,24 +240,24 @@ export class CanvasRenderer {
     ctx.lineJoin = "round";
     const pressure = averagePressure(points);
     const pressureFactor = stroke.pointer_type === "pen" ? clamp(0.68 + pressure * 0.75, 0.72, 1.25) : 1;
-    const width = Math.max(1, stroke.width * this.view.zoom * pressureFactor);
+    const width = Math.max(1, stroke.width * view.zoom * pressureFactor);
     if (points.length === 1) {
-      const p = this.worldToScreen(points[0]);
+      const p = screen(points[0]);
       ctx.beginPath();
       ctx.arc(p.x, p.y, width / 2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       return;
     }
-    const first = this.worldToScreen(points[0]);
+    const first = screen(points[0]);
     ctx.beginPath();
     ctx.moveTo(first.x, first.y);
     for (let i = 1; i < points.length - 1; i += 1) {
-      const p = this.worldToScreen(points[i]);
-      const next = this.worldToScreen(points[i + 1]);
+      const p = screen(points[i]);
+      const next = screen(points[i + 1]);
       ctx.quadraticCurveTo(p.x, p.y, (p.x + next.x) / 2, (p.y + next.y) / 2);
     }
-    const last = this.worldToScreen(points[points.length - 1]);
+    const last = screen(points[points.length - 1]);
     ctx.lineTo(last.x, last.y);
     ctx.lineWidth = width;
     ctx.stroke();
@@ -433,7 +450,6 @@ export class CanvasRenderer {
     this.cancelFollowAnimation();
     this.view.x += dx;
     this.view.y += dy;
-    this.invalidateBase();
     this.requestRender();
     this.emitViewChange();
   }

@@ -1,5 +1,6 @@
+import { strokeBounds, pointInExpandedRect } from "./board-geometry.js?classroom=5";
 import { createId } from "./id.js";
-import { PencilEngine, isContactEvent } from "./pencil-engine.js?classroom=3";
+import { PencilEngine, isContactEvent } from "./pencil-engine.js?classroom=5";
 
 export class InputController {
   constructor({ canvas, state, renderer, sendEvent, clientId, onStrokeFinished, selection = null }) {
@@ -714,6 +715,8 @@ function findClosestStroke(strokes, point, radius, ignored) {
   for (let i = strokes.length - 1; i >= 0; i -= 1) {
     const stroke = strokes[i];
     if (ignored.has(stroke.id)) continue;
+    const box = strokeBounds(stroke);
+    if (!box || !pointInExpandedRect(point, box, radius)) continue;
     const points = stroke.points || [];
     if (!points.length) continue;
     let distanceToStroke = Infinity;

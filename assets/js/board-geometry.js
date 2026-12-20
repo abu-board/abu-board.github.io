@@ -16,9 +16,13 @@ export function itemBounds(state, key) {
   return null;
 }
 
+// Completed point arrays are immutable. Moving an item replaces its array.
+const inkBounds = new WeakMap();
+
 export function strokeBounds(stroke) {
   const points = stroke?.points || [];
   if (!points.length) return null;
+  if (stroke.complete && inkBounds.has(points)) return inkBounds.get(points);
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -30,7 +34,9 @@ export function strokeBounds(stroke) {
     maxY = Math.max(maxY, Number(point.y));
   }
   const pad = Math.max(2, Number(stroke.width || 4) * 0.7);
-  return { x: minX - pad, y: minY - pad, width: Math.max(1, maxX - minX + pad * 2), height: Math.max(1, maxY - minY + pad * 2) };
+  const bounds = { x: minX - pad, y: minY - pad, width: Math.max(1, maxX - minX + pad * 2), height: Math.max(1, maxY - minY + pad * 2) };
+  if (stroke.complete) inkBounds.set(points, bounds);
+  return bounds;
 }
 
 export function objectBounds(object) {
@@ -57,6 +63,8 @@ export function hitTest(state, point, tolerance = 8) {
   const strokes = state.listStrokes();
   for (let i = strokes.length - 1; i >= 0; i -= 1) {
     const stroke = strokes[i];
+    const box = strokeBounds(stroke);
+    if (!box || !pointInExpandedRect(point, box, tolerance)) continue;
     if (distanceToStroke(point, stroke) <= tolerance + Number(stroke.width || 4) / 2) return strokeKey(stroke.id);
   }
 
@@ -107,7 +115,7 @@ export function rectsIntersect(a, b) {
   return a.x <= b.x + b.width && a.x + a.width >= b.x && a.y <= b.y + b.height && a.y + a.height >= b.y;
 }
 
-function pointInExpandedRect(point, rect, tolerance) {
+export function pointInExpandedRect(point, rect, tolerance) {
   return point.x >= rect.x - tolerance
     && point.x <= rect.x + rect.width + tolerance
     && point.y >= rect.y - tolerance

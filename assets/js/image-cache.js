@@ -1,4 +1,4 @@
-import { api } from "./access.js";
+import { api } from "./access.js?classroom=5";
 export class ImageCache {
   constructor(onReady) {
     this.onReady = onReady;

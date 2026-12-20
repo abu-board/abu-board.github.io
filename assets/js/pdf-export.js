@@ -1,4 +1,4 @@
-import { api, room as boardId } from "./access.js";
+import { api, room as boardId } from "./access.js?classroom=5";
 const exportButton = document.getElementById("exportPdf");
 exportButton?.addEventListener("click", () => exportBoardPdf(exportButton));
 

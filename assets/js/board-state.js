@@ -11,6 +11,7 @@ export class BoardState {
     this.background = normalizeBackground(null);
     this.revision = 0;
     this.baseGeneration = 0;
+    this.lastInk = null;
   }
 
   applySnapshot(board) {
@@ -50,11 +51,18 @@ export class BoardState {
       completedLayerChanged = type === "stroke.restore";
     } else if (type === "stroke.append") {
       const stroke = this.strokes.get(event.stroke_id);
-      if (stroke) stroke.points.push(...event.points.map(clonePoint));
+      if (stroke?.complete) {
+        stroke.points = stroke.points.concat(event.points.map(clonePoint));
+        completedLayerChanged = true;
+      } else if (stroke) stroke.points.push(...event.points.map(clonePoint));
     } else if (type === "stroke.end") {
       const stroke = this.strokes.get(event.stroke_id);
       if (stroke && !stroke.complete) {
         stroke.complete = true;
+        // Only the topmost stroke can be appended without changing paint order.
+        if (this.order.at(-1) === stroke.id) {
+          this.lastInk = { generation: this.baseGeneration + 1, stroke };
+        }
         completedLayerChanged = true;
       }
     } else if (type === "stroke.translate") {
@@ -122,10 +130,7 @@ export class BoardState {
     if (!stroke) return false;
     const offsetX = Number(dx) || 0;
     const offsetY = Number(dy) || 0;
-    for (const point of stroke.points) {
-      point.x += offsetX;
-      point.y += offsetY;
-    }
+    stroke.points = stroke.points.map(p => ({ ...p, x: p.x + offsetX, y: p.y + offsetY }));
     if (touchGeneration) this.baseGeneration += 1;
     return true;
   }

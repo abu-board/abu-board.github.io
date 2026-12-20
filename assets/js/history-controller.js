@@ -1,4 +1,4 @@
-import { cloneBoardObject, cloneStroke } from "./board-state.js";
+import { cloneBoardObject, cloneStroke } from "./board-state.js?classroom=5";
 import { createId } from "./id.js";
 
 const MAX_HISTORY_ACTIONS = 500;

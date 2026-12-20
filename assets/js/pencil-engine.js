@@ -110,7 +110,6 @@ export class PencilEngine {
       this.state.applyEvent(mutation, null, this.clientId);
       this.sendEvent(mutation);
       this.onStrokeFinished(strokeId);
-      this.renderer.invalidateBase();
       this.renderer.requestRender();
     }
     this.reset();

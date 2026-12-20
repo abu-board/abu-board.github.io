@@ -5,8 +5,8 @@ import {
   itemsIntersectingRect,
   objectKey,
   parseItemKey,
-} from "./board-geometry.js";
-import { cloneBoardObject } from "./board-state.js";
+} from "./board-geometry.js?classroom=5";
+import { cloneBoardObject } from "./board-state.js?classroom=5";
 import { createId } from "./id.js";
 
 const MOUSE_DRAG_THRESHOLD = 6;

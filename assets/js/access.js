@@ -16,7 +16,7 @@ export function api(path, init = {}, token = key) {
 }
 
 export function hello(client, profile) {
-  return JSON.stringify({ key, client, name: profile.name, device: profile.device });
+  return JSON.stringify({ key, client, snapshot: "xyz64", name: profile.name, device: profile.device });
 }
 
 export function shareUrlForRole(role) {

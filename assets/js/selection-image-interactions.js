@@ -1,4 +1,4 @@
-import { combinedBounds } from "./board-geometry.js";
+import { combinedBounds } from "./board-geometry.js?classroom=5";
 
 const DEFAULT_MIN_SIZE = 24;
 
