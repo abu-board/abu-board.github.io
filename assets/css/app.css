@@ -146,10 +146,6 @@ button.danger:hover { background: #fff7f7; border-color: #fecaca; }
 .primary-tools .icon-button { border-color: transparent; background: transparent; }
 .primary-tools .icon-button:hover { background: rgba(245,245,244,.9); border-color: #e7e5e4; }
 .primary-tools .icon-button.active { background: #1c1917; border-color: #1c1917; }
-.handwriting { display: inline-flex; gap: 5px; align-items: center; font-size: 13px; white-space: nowrap; }
-#handwritingStrength { height: 40px; padding: 0 6px; border: 1px solid #bfdbfe; border-radius: 12px; color: #1e40af; background-color: #eff6ff; font: inherit; font-size: 13px; font-weight: 600; }
-.handwriting svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-button.handwriting.active { color: #fff; background: #1d4ed8; border-color: #1d4ed8; }
 .camera-tools .toggle-button:not(.active) { color: #78716c; }
 
 .color-trigger { min-width: 54px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }

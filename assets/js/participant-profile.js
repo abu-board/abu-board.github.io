@@ -1,4 +1,4 @@
-import { bindPenUiControls } from "./pen-ui-controls.js";
+import { bindPenUiControls } from "./pen-ui-controls.js?classroom=3";
 
 export async function resolveParticipantProfile(role) {
   bindPenUiControls(document);

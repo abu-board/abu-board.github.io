@@ -1,4 +1,4 @@
-import "./selection-productivity-bootstrap.js";
+import "./selection-productivity-bootstrap.js?classroom=3";
 
 const boundRoots = new WeakSet();
 

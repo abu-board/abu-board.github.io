@@ -1,4 +1,3 @@
-import { refineStroke } from "./handwriting.js?refine=4";
 import { createId } from "./id.js";
 
 const MAX_NETWORK_BATCH_POINTS = 128;
@@ -25,9 +24,6 @@ export class PencilEngine {
     this.activePointerId = null;
     this.activePointerType = null;
     this.currentStrokeId = null;
-    this.handwritingEnabled = false;
-    this.handwritingStrength = 1;
-    this.handwriting = null;
     this.pendingNetworkPoints = [];
     this.networkFlushHandle = null;
   }
@@ -57,9 +53,6 @@ export class PencilEngine {
     this.pendingNetworkPoints.length = 0;
 
     const firstPoint = this.eventPoint(usable[0]);
-    this.handwriting = this.handwritingEnabled && opacity === 1
-      ? this.handwritingStrength
-      : null;
     const stroke = {
       id: this.currentStrokeId,
       color,
@@ -113,7 +106,6 @@ export class PencilEngine {
     const strokeId = this.currentStrokeId;
     if (strokeId) {
       this.flushPendingStrokePoints();
-      if (this.handwriting) this.refineFinishedInk(strokeId);
       const mutation = this.withOp({ type: "stroke.end", stroke_id: strokeId });
       this.state.applyEvent(mutation, null, this.clientId);
       this.sendEvent(mutation);
@@ -123,21 +115,6 @@ export class PencilEngine {
     }
     this.reset();
     return true;
-  }
-
-  refineFinishedInk(strokeId) {
-    const stroke = this.state.getStroke(strokeId);
-    if (!stroke || stroke.complete || (stroke.author_id && stroke.author_id !== this.clientId)) return;
-    const recent = (this.state.order || []).slice(-15)
-      .filter(id => id !== strokeId).map(id => this.state.getStroke(id));
-    const points = refineStroke(stroke, recent, this.handwriting);
-    if (points === stroke.points || !points.some((p, i) =>
-      Math.hypot(p.x - stroke.points[i].x, p.y - stroke.points[i].y) > 0.001)) return;
-    // The existing restore event replaces the geometry under the same ID.
-    // Complete once, so Undo removes the entire stroke in a single action.
-    const event = this.withOp({ type: "stroke.restore", stroke: { ...stroke, points, complete: true } });
-    this.state.applyEvent(event, null, this.clientId);
-    this.sendEvent(event, { recordHistory: false });
   }
 
   cancel(pointerId) {
@@ -178,7 +155,6 @@ export class PencilEngine {
   }
 
   reset() {
-    this.handwriting = null;
     if (this.networkFlushHandle !== null) {
       this.cancelFrame(this.networkFlushHandle);
       this.networkFlushHandle = null;

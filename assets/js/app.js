@@ -1,4 +1,3 @@
-import { bindHandwriting } from "./handwriting.js?refine=4";
 import { AssetController } from "./asset-controller.js";
 import { installBoardBackground } from "./board-background.js";
 import { BACKGROUND_PATTERNS, BACKGROUND_TONES, normalizeBackground } from "./background-presets.js";
@@ -6,10 +5,10 @@ import { BoardState } from "./board-state.js";
 import { CanvasRenderer } from "./canvas-renderer.js";
 import { installCalculator } from "./calculator.js";
 import { LocalHistoryController } from "./history-controller.js";
-import { InputController } from "./input-controller.js";
+import { InputController } from "./input-controller.js?classroom=3";
 import { createInputDiagnostics } from "./input-diagnostics.js";
-import { bindPenUiControls } from "./pen-ui-controls.js";
-import { editParticipantProfile, resolveParticipantProfile, roleLabel } from "./participant-profile.js";
+import { bindPenUiControls } from "./pen-ui-controls.js?classroom=3";
+import { editParticipantProfile, resolveParticipantProfile, roleLabel } from "./participant-profile.js?classroom=3";
 import { RealtimeClient } from "./realtime-client.js";
 import { RemoteFollowController } from "./remote-follow.js";
 import { SelectionController } from "./selection-controller.js";
@@ -67,7 +66,6 @@ const input = new InputController({
   onStrokeFinished: (strokeId) => history.recordCreatedStroke(strokeId),
 });
 input.setDirectInkEnabled(loadDirectInkEnabled());
-bindHandwriting(document.getElementById("handwriting"), input.pencil, showToast, () => activateTool("pen"));
 
 new AssetController({
   boardId,

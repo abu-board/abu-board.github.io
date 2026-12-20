@@ -1,4 +1,4 @@
-import { InputController } from "./input-controller.js";
+import { InputController } from "./input-controller.js?classroom=3";
 import { installSelectionImageInteractions } from "./selection-image-interactions.js";
 import { installSelectionInteractionV2 } from "./selection-interaction-v2.js";
 import { installSelectionProductivity } from "./selection-productivity.js";

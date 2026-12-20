@@ -1,5 +1,5 @@
 import { createId } from "./id.js";
-import { PencilEngine, isContactEvent } from "./pencil-engine.js";
+import { PencilEngine, isContactEvent } from "./pencil-engine.js?classroom=3";
 
 export class InputController {
   constructor({ canvas, state, renderer, sendEvent, clientId, onStrokeFinished, selection = null }) {
