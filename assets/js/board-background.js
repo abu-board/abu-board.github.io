@@ -1,7 +1,7 @@
 import { backgroundToneColor, normalizeBackground } from "./background-presets.js";
 
 export function installBoardBackground(renderer, state) {
-  renderer.drawGridTo = (ctx, width, height) => drawBoardBackground(ctx, width, height, renderer.view, state.background);
+  renderer.drawGridTo = (ctx, width, height, view = renderer.view) => drawBoardBackground(ctx, width, height, view, state.background);
 }
 
 export function drawBoardBackground(ctx, width, height, view, rawBackground) {

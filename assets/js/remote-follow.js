@@ -1,7 +1,7 @@
 const DEFAULT_IDLE_GRACE_MS = 1400;
 const ACTIVE_WRITER_STALE_MS = 900;
-const AUTO_FOLLOW_TIME_CONSTANT_MS = 560;
-const GO_TO_LAST_TIME_CONSTANT_MS = 520;
+const AUTO_FOLLOW_TIME_CONSTANT_MS = 180;
+const GO_TO_LAST_TIME_CONSTANT_MS = 200;
 const FOLLOW_PREF_KEY = "local-board:auto-follow";
 const SCALE_PREF_KEY = "local-board:auto-scale";
 

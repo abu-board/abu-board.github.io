@@ -1,8 +1,8 @@
 import { AssetController } from "./asset-controller.js";
-import { installBoardBackground } from "./board-background.js";
+import { installBoardBackground } from "./board-background.js?classroom=4";
 import { BACKGROUND_PATTERNS, BACKGROUND_TONES, normalizeBackground } from "./background-presets.js";
 import { BoardState } from "./board-state.js";
-import { CanvasRenderer } from "./canvas-renderer.js";
+import { CanvasRenderer } from "./canvas-renderer.js?classroom=4";
 import { installCalculator } from "./calculator.js";
 import { LocalHistoryController } from "./history-controller.js";
 import { InputController } from "./input-controller.js?classroom=3";
@@ -10,7 +10,7 @@ import { createInputDiagnostics } from "./input-diagnostics.js";
 import { bindPenUiControls } from "./pen-ui-controls.js?classroom=3";
 import { editParticipantProfile, resolveParticipantProfile, roleLabel } from "./participant-profile.js?classroom=3";
 import { RealtimeClient } from "./realtime-client.js";
-import { RemoteFollowController } from "./remote-follow.js";
+import { RemoteFollowController } from "./remote-follow.js?classroom=4";
 import { SelectionController } from "./selection-controller.js";
 import { createId } from "./id.js";
 

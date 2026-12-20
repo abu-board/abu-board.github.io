@@ -81,8 +81,13 @@ export class CanvasRenderer {
     const pixelHeight = Math.max(1, Math.round(rect.height * this.dpr));
     this.canvas.width = pixelWidth;
     this.canvas.height = pixelHeight;
-    this.baseCanvas.width = pixelWidth;
-    this.baseCanvas.height = pixelHeight;
+    // Keep an extra strip of real board content on every side while following.
+    // Limit the extra memory on high-DPI screens, falling back to exact redraws.
+    const extra = clamp((Math.sqrt(8_000_000 / (pixelWidth * pixelHeight)) - 1) / 2, 0, 0.15);
+    this.padX = Math.floor(pixelWidth * extra);
+    this.padY = Math.floor(pixelHeight * extra);
+    this.baseCanvas.width = pixelWidth + 2 * this.padX;
+    this.baseCanvas.height = pixelHeight + 2 * this.padY;
     this.canvas.style.width = `${rect.width}px`;
     this.canvas.style.height = `${rect.height}px`;
     this.invalidateBase();
@@ -102,16 +107,14 @@ export class CanvasRenderer {
   }
 
   render({ showSelection = true } = {}) {
-    if (this.cachedBaseGeneration !== this.state.baseGeneration) this.baseDirty = true;
-    if (!this.baseDirty && this.shouldRefreshTransformedBase()) this.baseDirty = true;
-    if (this.baseDirty) this.rebuildBase();
-
+    let transform = this.baseTransform();
+    if (this.baseDirty || this.cachedBaseGeneration !== this.state.baseGeneration || !transform) {
+      this.rebuildBase();
+      transform = { scale: 1, x: -this.padX, y: -this.padY };
+    }
     const ctx = this.ctx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    this.drawCachedBase(ctx);
+    ctx.setTransform(transform.scale, 0, 0, transform.scale, transform.x, transform.y);
+    ctx.drawImage(this.baseCanvas, 0, 0);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     for (const stroke of this.state.listStrokes()) {
       if (!stroke.complete) this.drawStrokeTo(ctx, stroke);
@@ -119,37 +122,31 @@ export class CanvasRenderer {
     if (showSelection) this.drawSelectionOverlay(ctx);
   }
 
-  drawCachedBase(ctx) {
-    if (!this.cachedBaseView) {
-      ctx.drawImage(this.baseCanvas, 0, 0);
-      return;
-    }
-    const ratio = this.view.zoom / this.cachedBaseView.zoom;
-    const translateX = (this.view.x - this.cachedBaseView.x * ratio) * this.dpr;
-    const translateY = (this.view.y - this.cachedBaseView.y * ratio) * this.dpr;
-    ctx.save();
-    ctx.setTransform(ratio, 0, 0, ratio, translateX, translateY);
-    ctx.drawImage(this.baseCanvas, 0, 0);
-    ctx.restore();
-  }
-
-  shouldRefreshTransformedBase() {
-    if (!this.cachedBaseView || !this.followTarget) return false;
-    const ratio = this.view.zoom / this.cachedBaseView.zoom;
-    const { width, height } = this.getViewportSize();
-    const shiftX = this.view.x - this.cachedBaseView.x * ratio;
-    const shiftY = this.view.y - this.cachedBaseView.y * ratio;
-    return ratio < 0.72 || ratio > 1.38 || Math.abs(shiftX) > width * 0.20 || Math.abs(shiftY) > height * 0.20;
+  baseTransform() {
+    const cached = this.cachedBaseView;
+    if (!cached) return null;
+    const scale = this.view.zoom / cached.zoom;
+    if (scale < 0.72 || scale > 1.38) return null;
+    const x = (this.view.x - cached.x * scale) * this.dpr - this.padX * scale;
+    const y = (this.view.y - cached.y * scale) * this.dpr - this.padY * scale;
+    // Test coverage in device pixels before drawing, including off-centre zoom.
+    if (x > 0 || y > 0 || x + this.baseCanvas.width * scale < this.canvas.width ||
+        y + this.baseCanvas.height * scale < this.canvas.height) return null;
+    return { scale, x, y };
   }
 
   rebuildBase() {
-    const width = this.canvas.width / this.dpr;
-    const height = this.canvas.height / this.dpr;
+    const width = this.baseCanvas.width / this.dpr;
+    const height = this.baseCanvas.height / this.dpr;
     const ctx = this.baseCtx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, this.baseCanvas.width, this.baseCanvas.height);
+    const paddedView = {
+      x: this.view.x + this.padX / this.dpr,
+      y: this.view.y + this.padY / this.dpr,
+      zoom: this.view.zoom,
+    };
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    this.drawGridTo(ctx, width, height);
+    this.drawGridTo(ctx, width, height, paddedView);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, this.padX, this.padY);
     for (const object of this.state.listObjects()) this.drawObjectTo(ctx, object);
     for (const stroke of this.state.listStrokes()) {
       if (stroke.complete) this.drawStrokeTo(ctx, stroke);
@@ -159,16 +156,16 @@ export class CanvasRenderer {
     this.cachedBaseView = { ...this.view };
   }
 
-  drawGridTo(ctx, width, height) {
+  drawGridTo(ctx, width, height, view) {
     ctx.save();
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
-    const spacing = 28 * this.view.zoom;
+    const spacing = 28 * view.zoom;
     if (spacing >= 10) {
-      const startX = ((this.view.x % spacing) + spacing) % spacing;
-      const startY = ((this.view.y % spacing) + spacing) % spacing;
+      const startX = ((view.x % spacing) + spacing) % spacing;
+      const startY = ((view.y % spacing) + spacing) % spacing;
       ctx.fillStyle = "#d6d3d1";
-      const radius = clamp(this.view.zoom, 0.7, 1.15);
+      const radius = clamp(view.zoom, 0.7, 1.15);
       for (let x = startX; x < width; x += spacing) {
         for (let y = startY; y < height; y += spacing) {
           ctx.beginPath();
@@ -394,8 +391,6 @@ export class CanvasRenderer {
     this.view.x += (this.followTarget.x - this.view.x) * alpha;
     this.view.y += (this.followTarget.y - this.view.y) * alpha;
     this.view.zoom += (this.followTarget.zoom - this.view.zoom) * alpha;
-    this.emitViewChange();
-    this.renderFollowFrame();
     const afterX = this.followTarget.x - this.view.x;
     const afterY = this.followTarget.y - this.view.y;
     const afterZoom = Math.abs(Math.log(this.followTarget.zoom / this.view.zoom));
@@ -409,6 +404,8 @@ export class CanvasRenderer {
       this.emitViewChange();
       return;
     }
+    this.emitViewChange();
+    this.renderFollowFrame();
     this.followHandle = requestAnimationFrame((nextTimestamp) => this.stepFollow(nextTimestamp));
   }
 
@@ -426,7 +423,10 @@ export class CanvasRenderer {
     this.followHandle = null;
     this.followTarget = null;
     this.followLastTimestamp = null;
-    if (wasAnimating) this.invalidateBase();
+    if (wasAnimating) {
+      this.invalidateBase();
+      this.requestRender();
+    }
   }
 
   panBy(dx, dy) {
