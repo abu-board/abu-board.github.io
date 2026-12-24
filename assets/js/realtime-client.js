@@ -3,6 +3,7 @@ export class RealtimeClient {
   constructor({ boardId, clientId, profile, onSnapshot, onEvent, onPresence, onStatus, onError }) {
     this.boardId = boardId;
     this.clientId = clientId;
+    this.connectionId = clientId;
     this.profile = profile;
     this.onSnapshot = onSnapshot;
     this.onEvent = onEvent;
@@ -17,6 +18,7 @@ export class RealtimeClient {
   }
 
   connect() {
+    if (this.closedByUser || (this.socket && this.socket.readyState !== WebSocket.CLOSED)) return;
     clearTimeout(this.retryTimer);
     this.onStatus("connecting");
     const url = socketBase + "/ws/" + this.boardId;
@@ -27,6 +29,7 @@ export class RealtimeClient {
     const chunks = [];
 
     socket.addEventListener("open", () => {
+      if (socket !== this.socket || this.closedByUser) return;
       socket.send(hello(this.clientId, this.profile));
     });
 
@@ -48,6 +51,7 @@ export class RealtimeClient {
           restoreInk(payload.board.strokes, chunks);
           chunks.length = 0;
         }
+        this.connectionId = payload.connection_id || this.clientId;
         this.ready = true;
         this.retryAttempt = 0;
         this.onStatus("online");
@@ -66,16 +70,18 @@ export class RealtimeClient {
     });
 
     socket.addEventListener("close", (event) => {
-      if (event.code === 4003 || event.code === 4008) {
+      if (socket !== this.socket) return;
+      this.ready = false;
+      if (event.code === 4003) {
         this.closedByUser = true;
-        closed(event.code === 4003 ? "Доступ закрыт. Попросите новую ссылку." : "Достигнут лимит подключений или действий. Попробуйте позже.");
+        closed("Доступ закрыт. Попросите новую ссылку.");
       }
       this.onStatus("offline");
       if (!this.closedByUser) this.scheduleReconnect();
     });
 
     socket.addEventListener("error", () => {
-      this.onStatus("offline");
+      if (socket === this.socket) this.onStatus("offline");
     });
   }
 

@@ -9,7 +9,7 @@ import { InputController } from "./input-controller.js?classroom=5";
 import { createInputDiagnostics } from "./input-diagnostics.js";
 import { bindPenUiControls } from "./pen-ui-controls.js?classroom=5";
 import { editParticipantProfile, resolveParticipantProfile, roleLabel } from "./participant-profile.js?classroom=5";
-import { RealtimeClient } from "./realtime-client.js?classroom=5";
+import { RealtimeClient } from "./realtime-client.js?classroom=6";
 import { RemoteFollowController } from "./remote-follow.js?classroom=4";
 import { SelectionController } from "./selection-controller.js?classroom=5";
 import { createId } from "./id.js";
@@ -566,7 +566,7 @@ function renderRoster(roster) {
     const people = roster.filter((item) => item.role === role);
     if (!people.length) return "";
     return `<section class="roster-section"><div class="roster-heading">${title}</div>${people.map((person) => {
-      const self = person.client_id === clientId;
+      const self = person.client_id === realtime.connectionId;
       return `<div class="roster-person ${role} ${self ? "self" : ""}">
         <span class="roster-avatar">${escapeHtml(initials(person.name))}</span>
         <div><strong>${escapeHtml(person.name)}${self ? " · вы" : ""}</strong><span>${escapeHtml(person.device || "Устройство")}</span></div>
