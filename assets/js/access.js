@@ -1,4 +1,12 @@
 const base = "https://endeared-railroad-scored.ngrok-free.dev/abu-board";
+const relay = "https://abu-board-relay.pages.dev";
+let viaRelay = false;
+export function selectRelay(enabled) {
+  // Never send the owner's credentials or dashboard requests to the relay.
+  viaRelay = Boolean(enabled && invited && /^(student|teacher)\./.test(key));
+  return viaRelay;
+}
+
 export const socketBase = base.replace(/^https/, "wss");
 export const room = new URLSearchParams(location.search).get("room");
 export const ownerKeyName = "abu-board.owner";
@@ -9,7 +17,8 @@ let key;
 
 export function api(path, init = {}, token = key) {
   if (!path.startsWith("/api/")) throw Error("Неверный путь");
-  return fetch(base + path, {
+  const endpoint = viaRelay && token === key && path.startsWith("/api/boards/" + room + "/") ? relay : base;
+  return fetch(endpoint + path, {
     ...init, credentials: "omit", redirect: "error", cache: "no-store",
     headers: { ...init.headers, "ngrok-skip-browser-warning": "1", Authorization: "Bearer " + token },
   });

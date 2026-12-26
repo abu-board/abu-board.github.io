@@ -632,6 +632,7 @@ function updateConnection(status) {
     dot.className = "presence-dot online";
     text.textContent = "Онлайн · резерв";
     banner.classList.add("hidden");
+    showToast("Связь восстановлена через резервный канал");
     return;
   }
   dot.className = `presence-dot ${status}`;

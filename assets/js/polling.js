@@ -1,4 +1,4 @@
-import { api } from "./access.js?classroom=5";
+import { api, selectRelay } from "./access.js?classroom=5";
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -34,9 +34,18 @@ export class PollingConnection {
 
   async start() {
     try {
-      const {client, secret, messages} = await this.request({
-        open: true, name: this.profile.name, device: this.profile.device,
-      }, 20000);
+      const hello = {open: true, name: this.profile.name, device: this.profile.device};
+      let joined;
+      if (selectRelay(true)) {
+        try {
+          joined = await this.request(hello, 9500);
+        } catch (error) {
+          if (error.status === 403 || this.readyState === WebSocket.CLOSED) throw error;
+          selectRelay(false);
+        }
+      }
+      if (!joined) joined = await this.request(hello, 20000);
+      const {client, secret, messages} = joined;
       if (this.readyState === WebSocket.CLOSED) return;
       this.session = {client, secret};
       this.readyState = WebSocket.OPEN;

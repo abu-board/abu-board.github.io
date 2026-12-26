@@ -1,5 +1,5 @@
 import { PollingConnection } from "./polling.js";
-import { socketBase, hello, closed } from "./access.js?classroom=5";
+import { socketBase, hello, closed, selectRelay } from "./access.js?classroom=5";
 export class RealtimeClient {
   constructor({ boardId, clientId, profile, onSnapshot, onEvent, onPresence, onStatus, onError }) {
     this.boardId = boardId;
@@ -72,6 +72,7 @@ export class RealtimeClient {
     };
     const started = performance.now();
     const useHttp = this.failures >= 2;
+    selectRelay(useHttp);
     const socket = this.socket = useHttp
       ? new PollingConnection(this.boardId, this.profile, receive, disconnected)
       : new WebSocket(socketBase + "/ws/" + this.boardId);
