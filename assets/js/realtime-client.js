@@ -1,3 +1,4 @@
+import { PollingConnection } from "./polling.js";
 import { socketBase, hello, closed } from "./access.js?classroom=5";
 export class RealtimeClient {
   constructor({ boardId, clientId, profile, onSnapshot, onEvent, onPresence, onStatus, onError }) {
@@ -21,31 +22,14 @@ export class RealtimeClient {
     if (this.closedByUser || (this.socket && this.socket.readyState !== WebSocket.CLOSED)) return;
     clearTimeout(this.retryTimer);
     this.onStatus("connecting");
-    const url = socketBase + "/ws/" + this.boardId;
-    const socket = new WebSocket(url);
-    this.socket = socket;
     this.ready = false;
-    socket.binaryType = "arraybuffer";
     const chunks = [];
-
-    socket.addEventListener("open", () => {
-      if (socket !== this.socket || this.closedByUser) return;
-      socket.send(hello(this.clientId, this.profile));
-    });
-
-    socket.addEventListener("message", (message) => {
+    const receive = payload => {
       if (socket !== this.socket) return;
-      if (message.data instanceof ArrayBuffer) {
-        chunks.push(new DataView(message.data));
+      if (payload.type === "asset") {
+        this.onAsset?.(payload);
         return;
       }
-      let payload;
-      try {
-        payload = JSON.parse(message.data);
-      } catch (_) {
-        return;
-      }
-
       if (payload.type === "snapshot") {
         if (payload.format === "xyz64") {
           restoreInk(payload.board.strokes, chunks);
@@ -54,7 +38,7 @@ export class RealtimeClient {
         this.connectionId = payload.connection_id || this.clientId;
         this.ready = true;
         this.retryAttempt = 0;
-        this.onStatus("online");
+        this.onStatus(socket instanceof PollingConnection ? "reserve" : "online");
         this.onSnapshot(payload.board, this.pendingEvents());
         this.onPresence(payload.participants || 1, payload.roster || []);
         this.flushPending();
@@ -65,29 +49,84 @@ export class RealtimeClient {
       } else if (payload.type === "presence") {
         this.onPresence(payload.participants || 0, payload.roster || []);
       } else if (payload.type === "error") {
+        this.pending.delete(payload.op_id);
         this.onError(payload.message || "Ошибка синхронизации");
       }
-    });
 
-    socket.addEventListener("close", (event) => {
+    };
+    const disconnected = code => {
       if (socket !== this.socket) return;
+      clearTimeout(this.watchdog);
+      this.socket = null;
       this.ready = false;
-      if (event.code === 4003) {
+      if (code === 4003) {
         this.closedByUser = true;
         closed("Доступ закрыт. Попросите новую ссылку.");
+      } else if (socket instanceof PollingConnection) {
+        this.failures = 0;
+      } else {
+        this.failures = performance.now() - started > 60000 ? 1 : (this.failures || 0) + 1;
       }
       this.onStatus("offline");
       if (!this.closedByUser) this.scheduleReconnect();
-    });
+    };
+    const started = performance.now();
+    const useHttp = this.failures >= 2;
+    const socket = this.socket = useHttp
+      ? new PollingConnection(this.boardId, this.profile, receive, disconnected)
+      : new WebSocket(socketBase + "/ws/" + this.boardId);
+    if (useHttp) {
+      socket.start();
+      return;
+    }
 
-    socket.addEventListener("error", () => {
-      if (socket === this.socket) this.onStatus("offline");
+    // Some mobile networks leave a dead socket OPEN for tens of seconds.
+    // Watch actual progress, allowing a large snapshot to arrive in chunks.
+    const watch = (timeout, probing = false) => {
+      clearTimeout(this.watchdog);
+      this.watchdog = setTimeout(() => {
+        if (socket !== this.socket || this.closedByUser) return;
+        if (this.ready && !probing && socket.readyState === WebSocket.OPEN) {
+          socket.send('{"type":"ping"}');
+          watch(5000, true);
+          return;
+        }
+        this.failures = 1;
+        disconnected(1006);
+        socket.close();
+      }, timeout);
+    };
+    socket.binaryType = "arraybuffer";
+    watch(6500);
+    socket.addEventListener("open", () => {
+      if (socket === this.socket && !this.closedByUser) socket.send(hello(this.clientId, this.profile));
     });
+    socket.addEventListener("message", message => {
+      if (socket !== this.socket) return;
+      watch(7000);
+      if (message.data instanceof ArrayBuffer) {
+        chunks.push(new DataView(message.data));
+        return;
+      }
+      receive(JSON.parse(message.data));
+    });
+    socket.addEventListener("close", event => disconnected(event.code));
+  }
+
+  requestImage(src) {
+    if (!this.ready || this.socket instanceof PollingConnection || this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(JSON.stringify({type:"asset.get", src}));
+    return true;
+  }
+
+  transmit(event) {
+    if (this.socket instanceof PollingConnection) this.socket.send(event);
+    else this.socket.send(JSON.stringify(event));
   }
 
   send(event) {
     if (event.type !== "ping") this.pending.set(event.op_id, event);
-    if (this.ready && this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(event));
+    if (this.ready && this.socket?.readyState === WebSocket.OPEN) this.transmit(event);
   }
 
   pendingEvents() {
@@ -96,7 +135,7 @@ export class RealtimeClient {
 
   flushPending() {
     if (this.socket?.readyState !== WebSocket.OPEN) return;
-    for (const event of this.pending.values()) this.socket.send(JSON.stringify(event));
+    for (const event of this.pending.values()) this.transmit(event);
   }
 
   scheduleReconnect() {
@@ -109,6 +148,7 @@ export class RealtimeClient {
   close() {
     this.closedByUser = true;
     clearTimeout(this.retryTimer);
+    clearTimeout(this.watchdog);
     this.socket?.close();
   }
 }

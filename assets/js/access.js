@@ -53,20 +53,38 @@ export async function enter() {
     } else {
       key = localStorage.getItem(ownerKeyName);
     }
-    const result = key && await api("/api/boards/" + room + "/access");
+    // Only a UI hint. The server verifies the signed invitation before sending any data.
+    const hint = invited && /^(student|teacher)\.\d{10}\.[A-Za-z0-9_-]{43}$/.exec(key);
+    if (hint) return showRole({role: hint[1]});
+    let result;
+    for (let attempt = 0; key && attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        result = await api("/api/boards/" + room + "/access", {signal: controller.signal});
+        if (result.ok) return showRole(await result.json());
+        if (result.status < 500) break;
+      } catch (error) {
+        if (attempt) throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
     if (!result || [403,404].includes(result.status)) {
       closed(invited ? "Ссылка недействительна. Попросите преподавателя прислать новую." : "Войдите на главной странице или откройте ссылку от преподавателя.");
     } else {
-      if (!result.ok) throw Error();
-      const access = await result.json();
-      links = access.links;
-      const student = access.role === "student";
-      document.getElementById("shareRoom").classList.toggle("hidden", !links);
-      for (const id of ["clearBoard", "exportPdf"]) document.getElementById(id).classList.toggle("hidden", student);
-      return student ? "student" : "teacher";
+      throw Error();
     }
   } catch {
     closed("Не удалось подключиться к доске. Проверьте соединение и обновите страницу.");
   }
   return new Promise(() => {});
+}
+
+function showRole(access) {
+  links = access.links;
+  const student = access.role === "student";
+  document.getElementById("shareRoom").classList.toggle("hidden", !links);
+  for (const id of ["clearBoard", "exportPdf"]) document.getElementById(id).classList.toggle("hidden", student);
+  return student ? "student" : "teacher";
 }

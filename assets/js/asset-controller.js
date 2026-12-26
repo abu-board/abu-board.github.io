@@ -71,6 +71,7 @@ export class AssetController {
         name: file.name || "image",
       };
       const event = { type: "object.create", op_id: createId(), object };
+      this.renderer.imageCache.start(upload.src, file);
       this.state.applyEvent(event, null, "local");
       this.sendEvent(event);
       const key = objectKey(object.id);

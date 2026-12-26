@@ -224,6 +224,14 @@ export class CanvasRenderer {
       ctx.lineWidth = 1;
       ctx.fillRect(topLeft.x, topLeft.y, width, height);
       ctx.strokeRect(topLeft.x, topLeft.y, width, height);
+      if (width > 100 && height > 24) {
+        const failed = this.imageCache.status(object.src) === "error";
+        ctx.fillStyle = "#57534e";
+        ctx.font = "14px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(failed ? "Сбой загрузки · обновите страницу" : "Загрузка изображения…",
+          topLeft.x + width / 2, topLeft.y + height / 2 + 5, width - 12);
+      }
     }
     ctx.restore();
   }

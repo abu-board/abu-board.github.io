@@ -41,6 +41,7 @@ let toastTimer = null;
 let realtime;
 let calculator;
 let latestRoster = [];
+let firstSnapshot = true;
 
 document.getElementById("boardName").textContent = boardId;
 renderSelfProfile();
@@ -88,7 +89,13 @@ realtime = new RealtimeClient({
   onSnapshot: (board, pendingEvents) => {
     calculator?.apply(board.calculator);
     for (const pending of pendingEvents) if (pending.type === "calculator.update") calculator?.apply(pending.calculator);
+    renderer.imageCache.retry();
     state.applySnapshot(board);
+    if (firstSnapshot && role === "student" && board.objects?.length === 1 && board.strokes.length < 10
+        && !localStorage.getItem("local-board:view:" + boardId)) {
+      revealImage(board.objects[0]);
+    }
+    firstSnapshot = false;
     for (const pending of pendingEvents) state.applyEvent(pending, null, clientId);
     selection.clear();
     remoteFollow.seedLastFromStrokes(state.listStrokes());
@@ -101,6 +108,7 @@ realtime = new RealtimeClient({
     if (event.type === "calculator.update") calculator?.apply(event.calculator);
     state.applyEvent(event, revision, actorId);
     remoteFollow.observe(event, actorId);
+    if (role === "student" && event.type === "object.create") revealImage(event.object);
     if (["stroke.delete", "object.delete", "board.clear"].includes(event.type)) {
       selection.setSelection(selection.keys());
     }
@@ -116,6 +124,21 @@ realtime = new RealtimeClient({
   onStatus: updateConnection,
   onError: (message) => console.warn("Abu Board sync:", message),
 });
+
+realtime.onAsset = payload => renderer.imageCache.receive(payload);
+renderer.imageCache.requestInline = src => realtime.requestImage(src);
+
+function revealImage(obj) {
+  if (!remoteFollow.autoFollowEnabled || remoteFollow.isPaused() || obj.kind !== "image") return;
+  const {width, height} = renderer.getViewportSize();
+  const pos = renderer.worldToScreen(obj);
+  const zoom = renderer.view.zoom;
+  if (pos.x >= 0 && pos.y >= 60 && pos.x + obj.width * zoom <= width &&
+      pos.y + obj.height * zoom <= height - 90) return;
+  const fit = Math.min(zoom, (width - 32) / obj.width, (height - 160) / obj.height);
+  renderer.smoothFocusWorldPoint({x: obj.x + obj.width / 2, y: obj.y + obj.height / 2},
+    {zoom: remoteFollow.autoScaleEnabled ? fit : zoom, timeConstant: 140});
+}
 
 bindToolbar();
 activateTool("pen");
@@ -605,6 +628,12 @@ function updateConnection(status) {
   const dot = document.getElementById("connectionDot");
   const text = document.getElementById("connectionText");
   const banner = document.getElementById("offlineBanner");
+  if (status === "reserve") {
+    dot.className = "presence-dot online";
+    text.textContent = "Онлайн · резерв";
+    banner.classList.add("hidden");
+    return;
+  }
   dot.className = `presence-dot ${status}`;
   if (status === "online") {
     text.textContent = "Онлайн";
